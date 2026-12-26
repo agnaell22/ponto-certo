@@ -1,12 +1,11 @@
 #!/bin/bash
 # ==============================================================================
-# SCRIPT DE SETUP PONTO-CERTO (UBUNTU 22.04)
-# Foco: Otimização para máquinas de 1GB de RAM (Always Free OCI)
+# SCRIPT DE SETUP PONTO-CERTO (UBUNTU)
 # ==============================================================================
 
-echo "🚀 Iniciando preparação do servidor (Ubuntu 22.04)..."
+echo "🚀 Iniciando preparação do servidor Ubuntu..."
 
-# 1. Configuração de SWAP (CRÍTICO para 1GB RAM)
+# 1. Configuração de swap de contingência
 if [ ! -f /swapfile ]; then
     echo "💾 Configurando 2GB de SWAP..."
     sudo fallocate -l 2G /swapfile
@@ -30,7 +29,12 @@ sudo apt update && sudo apt upgrade -y
 
 # 3. Instalar dependências base e Nginx
 echo "🌐 Instalando ferramentas base e Nginx..."
-sudo apt install -y ca-certificates curl gnupg lsb-release nginx
+sudo apt install -y ca-certificates curl gnupg lsb-release nginx certbot python3-certbot-nginx
+sudo install -m 644 nginx.conf /etc/nginx/sites-available/pontocerto
+sudo ln -sfn /etc/nginx/sites-available/pontocerto /etc/nginx/sites-enabled/pontocerto
+sudo nginx -t
+sudo systemctl enable --now nginx
+sudo systemctl reload nginx
 
 # 4. Instalar Docker
 echo "🐳 Instalando Docker via repositório oficial..."
@@ -55,15 +59,18 @@ echo "🛡️ Ajustando Firewall interno..."
 sudo ufw allow ssh
 sudo ufw allow http
 sudo ufw allow https
-sudo ufw allow 3001/tcp
+sudo ufw delete allow 3001/tcp
 yes | sudo ufw enable
 
 echo ""
 echo "===================================================="
-echo "🎉 SETUP CONCLUÍDO (Ubuntu 22.04)!"
+echo "🎉 SETUP CONCLUÍDO (Ubuntu)!"
 echo "ATENÇÃO: Você precisa sair (exit) e entrar de novo para acessar o docker sem sudo."
 echo "Próximos passos:"
-echo "1. Clone o projeto: git clone <url do Ponto Certo>"
-echo "2. Entre na pasta e configure as variáveis de ambiente (.env)"
-echo "3. Suba o banco e a API: docker compose up -d"
+echo "1. Configure o DNS A de bate-ponto.duckdns.org para o IP público desta VM."
+echo "2. Copie .env.example para .env e substitua todos os segredos."
+echo "3. Emita HTTPS com: sudo certbot --nginx -d bate-ponto.duckdns.org"
+echo "4. Suba a API e bancos: docker compose -f docker-compose.prod.yml up -d --build"
+echo "5. No Vercel, configure VITE_API_URL=https://bate-ponto.duckdns.org/api e redeploy."
+echo "6. Na rede OCI e no UFW, permita 22/80/443; não abra 3001/5432/6379."
 echo "===================================================="

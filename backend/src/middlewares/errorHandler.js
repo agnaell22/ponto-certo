@@ -18,7 +18,7 @@ const errorHandler = (err, req, res, next) => {
     if (err.name === 'ZodError') {
         return res.status(400).json({
             error: 'Dados inválidos',
-            detalhes: err.errors.map((e) => ({
+            detalhes: err.issues.map((e) => ({
                 campo: e.path.join('.'),
                 mensagem: e.message,
             })),

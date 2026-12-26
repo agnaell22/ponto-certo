@@ -14,6 +14,7 @@ const requestLogger = require('./middlewares/requestLogger');
 const justificativaRoutes = require('./routes/justificativaRoutes');
 
 const app = express();
+app.set('trust proxy', 1);
 
 // ==========================================
 // Segurança

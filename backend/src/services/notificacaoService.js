@@ -50,12 +50,36 @@ const notificacaoService = {
             include: { user: { select: { id: true, nome: true, ativo: true } } },
         });
 
+        const userIdsAtivos = configuracoes
+            .filter((config) => config.user.ativo)
+            .map((config) => config.user.id);
+        const registros = userIdsAtivos.length
+            ? await prisma.registroPonto.findMany({
+                where: { userId: { in: userIdsAtivos }, data: hoje },
+                select: {
+                    id: true,
+                    userId: true,
+                    entrada: true,
+                    inicioIntervalo: true,
+                    fimIntervalo: true,
+                    saida: true,
+                },
+            })
+            : [];
+        const registrosPorUsuario = new Map(registros.map((registro) => [registro.userId, registro]));
+
         for (const config of configuracoes) {
             if (!config.user.ativo) continue;
             const userId = config.user.id;
 
             try {
-                await notificacaoService.processarUsuario(userId, config, agora, hoje);
+                await notificacaoService.processarUsuario(
+                    userId,
+                    config,
+                    agora,
+                    hoje,
+                    registrosPorUsuario.get(userId) || null
+                );
             } catch (err) {
                 logger.error(`Erro ao processar notificação para userId=${userId}:`, err.message);
             }
@@ -65,8 +89,7 @@ const notificacaoService = {
     /**
      * Processa as notificações e auto-registros para um único usuário
      */
-    async processarUsuario(userId, config, agora, hoje) {
-        const registro = await registroRepository.findByUserAndDate(userId, hoje);
+    async processarUsuario(userId, config, agora, hoje, registro) {
         const diasTrabalho = config.diasTrabalho || [1, 2, 3, 4, 5];
         const diaSemana = agora.getDay();
 
